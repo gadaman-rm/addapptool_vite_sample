@@ -11,6 +11,7 @@
     "publishApp": "soft-knife run-script build && soft-knife access && soft-knife pack && soft-knife upload"
   },
   "devDependencies": {
+    "sass": "^1.89.0",
     "typescript": "~5.8.3",
     "vite": "^6.3.5"
   }
