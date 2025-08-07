@@ -3,8 +3,25 @@ const gallery = document.getElementById('gallery') as HTMLDivElement;
 const loading = document.getElementById('loading') as HTMLDivElement;
 
 const TOTAL_SVGS = 1000; // Total number of SVGs to load
-const BATCH_SIZE = 20; // Number of SVGs to load per batch
 let loadedCount = 0;
+
+// Function to calculate batch size based on viewport dimensions
+const calculateBatchSize = (): number => {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const area = width * height;
+  
+  // Base batch size for mobile (~414x896, typical mobile size)
+  const baseBatchSize = 20;
+  const baseArea = 414 * 896; // Reference area for mobile
+  const maxBatchSize = 50; // Maximum batch size for large screens
+  
+  // Scale batch size based on viewport area, clamped between 20 and 50
+  const scaleFactor = Math.sqrt(area / baseArea);
+  const calculatedBatchSize = Math.round(baseBatchSize * scaleFactor);
+  
+  return Math.max(20, Math.min(maxBatchSize, calculatedBatchSize));
+};
 
 // Function to generate placeholder SVG URLs (replace with your server URLs)
 const getSvgUrl = (index: number): string => {
@@ -15,11 +32,11 @@ const getSvgUrl = (index: number): string => {
 const createSvgContainer = (index: number): HTMLDivElement => {
   const container = document.createElement('div');
   container.className = 'svg-container';
-
+  
   const img = document.createElement('img');
   img.dataset.src = getSvgUrl(index);
   img.alt = `SVG ${index}`;
-
+  
   container.appendChild(img);
   return container;
 };
@@ -53,8 +70,9 @@ const loadBatch = (): void => {
 
   loading.classList.add('visible');
 
+  const batchSize = calculateBatchSize();
   const fragment = document.createDocumentFragment();
-  const end = Math.min(loadedCount + BATCH_SIZE, TOTAL_SVGS);
+  const end = Math.min(loadedCount + batchSize, TOTAL_SVGS);
 
   for (let i = loadedCount; i < end; i++) {
     const container = createSvgContainer(i + 1);
@@ -75,6 +93,15 @@ loadBatch();
 // Scroll event to load more SVGs
 window.addEventListener('scroll', () => {
   if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 200) {
+    loadBatch();
+  }
+});
+
+// Resize event to adjust batch size dynamically
+window.addEventListener('resize', () => {
+  // Only reload if significant resize (e.g., orientation change)
+  const batchSize = calculateBatchSize();
+  if (Math.abs(batchSize - calculateBatchSize()) > 5) {
     loadBatch();
   }
 });
